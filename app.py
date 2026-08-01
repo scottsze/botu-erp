@@ -9,24 +9,24 @@ from datetime import datetime
 st.set_page_config(page_title="博途好物 ERP | 旗舰版", page_icon="✨", layout="wide", initial_sidebar_state="expanded")
 
 # ==========================================
-# 2. SaaS 旗舰版 UI CSS (核心修复点)
+# 2. SaaS 旗舰版 UI CSS (核心修复：彻底解放左上角按钮)
 # ==========================================
 premium_ui = """
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
     .stApp { background-color: #f8fafc; font-family: 'Inter', -apple-system, sans-serif; }
     
-    /* 【关键修复】刺破头部的透明保鲜膜，让鼠标可以点到下面的按钮！ */
-    header[data-testid="stHeader"] { background: transparent !important; pointer-events: none !important; }
-    header[data-testid="stHeader"] * { pointer-events: auto !important; }
-    
-    /* 隐藏官方右上角菜单和底部水印 */
+    /* 💥 【关键修复】只隐藏右上角工具栏和右下角水印，绝不碰左上角的侧边栏开关！ */
     [data-testid="stToolbar"] { display: none !important; }
+    [class*="viewerBadge"] { display: none !important; }
     footer { display: none !important; }
+    
+    /* 让顶部原本白色的横条变透明，融合进背景，但不影响点击 */
+    header[data-testid="stHeader"] { background: transparent !important; }
 
-    /* 高端横幅稍微往下移一点，避开系统的绝对死角 */
+    /* 高端横幅往上提一点，因为取消了原本的死区 */
     .premium-header {
-        margin-top: 25px; 
+        margin-top: -15px; 
         background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
         padding: 24px 40px; border-radius: 16px; margin-bottom: 2rem; position: relative; 
         box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.15); display: flex; justify-content: space-between; align-items: center;
@@ -106,7 +106,7 @@ if not st.session_state.logged_in:
         st.markdown("</div>", unsafe_allow_html=True)
 
 # ==========================================
-# 5. ERP 核心主界面 
+# 5. ERP 核心主界面
 # ==========================================
 else:
     user = st.session_state.current_user 
@@ -144,7 +144,6 @@ else:
         with col3: st.metric(label="待履约包裹", value="45", delta="需加急", delta_color="inverse")
         with col4: st.metric(label="高危断货 SKU", value="3", delta="紧急补货", delta_color="inverse")
         
-        # 【关键修复】下半截的图表和通知终于回来了！
         st.markdown("<br>", unsafe_allow_html=True)
         row2_col1, row2_col2 = st.columns([2.5, 1])
         with row2_col1:
