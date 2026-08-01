@@ -10,7 +10,7 @@ from supabase import create_client, Client
 st.set_page_config(page_title="博途好物 ERP | 旗舰版", page_icon="✨", layout="wide")
 
 # ==========================================
-# 2. 数据库连接与智能容错读取
+# 2. 数据库连接与智能容错读写
 # ==========================================
 @st.cache_resource
 def init_connection():
@@ -23,7 +23,7 @@ def init_connection():
 
 supabase = init_connection()
 
-# 智能数据加载函数（带自动容错保护，绝不报错崩盘）
+# 智能数据加载函数
 def load_data_safely(table_name, default_df):
     if supabase is None:
         return default_df
@@ -36,7 +36,7 @@ def load_data_safely(table_name, default_df):
     except Exception:
         return default_df
 
-# 默认安全备用数据（防止云端断连时程序崩溃）
+# 默认安全备用数据
 default_users = pd.DataFrame({
     "登录账号": ["admin", "staff01"],
     "登录密码": ["botu888", "123456"],
@@ -59,7 +59,7 @@ default_orders = pd.DataFrame({
 })
 
 # ==========================================
-# 3. 绝对安全的 CSS 样式
+# 3. CSS 样式
 # ==========================================
 premium_ui = """
 <style>
@@ -133,11 +133,11 @@ if not st.session_state.logged_in:
                     else:
                         st.error("⚠️ 账号或密码错误。")
                 else:
-                    st.error("⚠️ 用户数据加载异常，请检查数据库配置。")
+                    st.error("⚠️ 用户数据加载异常。")
         st.markdown("</div>", unsafe_allow_html=True)
 
 # ==========================================
-# 5. ERP 核心主界面 
+# 5. ERP 核心主界面 (支持在线修改与云端同步)
 # ==========================================
 else:
     user = st.session_state.current_user 
@@ -150,7 +150,7 @@ else:
             <p>Global ERP System | 当前在线：{user.get('员工姓名', '管理员')} ({user.get('权限角色', 'Admin')})</p >
         </div>
         <div class="header-right">
-            <div class="tool-icon">🟢 系统运行正常</div>
+            <div class="tool-icon">🟢 云数据库双向同步中</div>
             <div class="avatar" title="{user.get('员工姓名', '管理员')}">{avatar_char}</div>
         </div>
     </div>
@@ -183,22 +183,50 @@ else:
             st.line_chart(chart_data)
         with row2_col2:
             st.markdown("#### 🔔 系统警报中心")
-            st.success("✅ **系统状态正常** \n\n 智能容错护盾已激活，系统运行流畅。")
+            st.success("✅ **云端双向同步就绪** \n\n 现在您在下方修改库存或账号后，点击保存按钮即可永久写入云端！")
             
     with tab2:
         st.markdown("### 🛒 订单履约中心")
         df_orders = load_data_safely("db_orders", default_orders)
-        st.dataframe(df_orders, use_container_width=True, height=400)
+        st.dataframe(df_orders, use_container_width=True, height=350)
 
+    # 📦 智能仓储：支持直接双击修改，并能一键保存到云端数据库！
     with tab3:
-        st.markdown("### 📦 实时库存快照")
+        st.markdown("### 📦 实时库存快照 (支持直接修改并在下方保存)")
         df_inventory = load_data_safely("db_inventory", default_inventory)
-        st.dataframe(df_inventory, use_container_width=True, height=400)
+        
+        # 使用可编辑表格
+        edited_inventory = st.data_editor(df_inventory, use_container_width=True, num_rows="dynamic", height=350, key="inv_edit")
+        
+        if st.button("💾 保存库存修改到云端", type="primary"):
+            if supabase is not None:
+                try:
+                    records = edited_inventory.to_dict(orient="records")
+                    # 同步到 Supabase 数据库
+                    supabase.table("db_inventory").upsert(records).execute()
+                    st.success("🎉 库存数据已成功实时同步至云数据库！刷新网页也不会丢失了。")
+                except Exception as e:
+                    st.error(f"❌ 同步失败，请检查云端表结构: {e}")
+            else:
+                st.warning("⚠️ 当前处于离线备用模式，无法写入云端。")
 
+    # ⚙️ 账号与权限管理：管理员可在线增删改员工账号
     with tab4:
         if user.get('权限角色') == 'Admin':
             st.markdown("### 👥 员工与子账号管理 (超级管理员模式)")
             df_users_display = load_data_safely("db_users", default_users)
-            st.dataframe(df_users_display, use_container_width=True, height=350)
+            
+            edited_users = st.data_editor(df_users_display, use_container_width=True, num_rows="dynamic", height=300, key="user_edit")
+            
+            if st.button("💾 保存账号设置到云端", type="primary"):
+                if supabase is not None:
+                    try:
+                        records = edited_users.to_dict(orient="records")
+                        supabase.table("db_users").upsert(records).execute()
+                        st.success("🎉 员工账号与权限配置已永久生效！")
+                    except Exception as e:
+                        st.error(f"❌ 保存失败: {e}")
+                else:
+                    st.warning("⚠️ 当前处于离线备用模式。")
         else:
             st.error("🔒 权限拦截：您当前的身份是普通员工，无法访问系统设置模块。")
