@@ -4,44 +4,44 @@ import numpy as np
 from datetime import datetime
 
 # ==========================================
-# 1. 页面基础设置
+# 1. 页面基础设置 (彻底删掉侧边栏配置)
 # ==========================================
-st.set_page_config(page_title="博途好物 ERP | 旗舰版", page_icon="✨", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="博途好物 ERP | 旗舰版", page_icon="✨", layout="wide")
 
 # ==========================================
-# 2. SaaS 旗舰版 UI CSS (已彻底删除所有危险的头部透明代码)
+# 2. 绝对安全的 CSS (放弃所有头部隐身魔法，一刀切掉系统自带顶栏)
 # ==========================================
 premium_ui = """
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
     .stApp { background-color: #f8fafc; font-family: 'Inter', -apple-system, sans-serif; }
     
-    /* 💥 只狙击右上角多余工具和右下角水印，绝不碰左上角！ */
-    [data-testid="stToolbar"] { display: none !important; }
+    /* 💥 暴力破解：直接把系统原生的隐形菜单栏连根拔起，再也不存在遮挡！ */
+    header[data-testid="stHeader"] { display: none !important; }
     [class*="viewerBadge"] { display: none !important; }
     footer { display: none !important; }
 
-    /* 让我们的深色横幅大幅度往下挪，彻底给系统按钮让路！ */
+    /* 横幅回归正常布局 */
     .premium-header {
-        margin-top: 40px; 
         background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-        padding: 24px 40px; border-radius: 16px; margin-bottom: 2rem; position: relative; 
+        padding: 24px 40px; border-radius: 12px; margin-top: 20px; margin-bottom: 10px; position: relative; 
         box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.15); display: flex; justify-content: space-between; align-items: center;
     }
-    .premium-header::before { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 5px; background: #3b82f6; }
+    .premium-header::before { content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 5px; background: #3b82f6; border-top-left-radius: 12px; border-bottom-left-radius: 12px;}
     .header-left h1 { color: #ffffff !important; font-size: 26px !important; margin: 0; letter-spacing: 1px;}
     .header-left p { color: #94a3b8 !important; font-size: 14px; margin-top: 6px; font-weight: 400; }
     
     .header-right { display: flex; gap: 16px; align-items: center; }
-    .tool-icon { background: rgba(255, 255, 255, 0.08); padding: 8px 16px; border-radius: 8px; color: #e2e8f0; font-size: 14px; font-weight: 500; border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer; transition: all 0.2s;}
-    .tool-icon:hover { background: rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
+    .tool-icon { background: rgba(255, 255, 255, 0.08); padding: 8px 16px; border-radius: 8px; color: #e2e8f0; font-size: 14px; font-weight: 500; border: 1px solid rgba(255, 255, 255, 0.1); }
     .avatar { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; box-shadow: 0 0 0 3px rgba(59,130,246,0.3); }
 
-    div[data-testid="metric-container"] { background: #ffffff; border: 1px solid #e2e8f0; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: all 0.2s; }
-    div[data-testid="metric-container"]:hover { transform: translateY(-4px); box-shadow: 0 12px 20px -5px rgba(0,0,0,0.08); border-color: #cbd5e1; }
+    div[data-testid="metric-container"] { background: #ffffff; border: 1px solid #e2e8f0; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     div[data-testid="stMetricValue"] { color: #0f172a !important; font-size: 32px !important; font-weight: 800 !important; }
     
-    [data-testid="stSidebar"] { background-color: #ffffff !important; border-right: 1px solid #f1f5f9; box-shadow: 2px 0 15px rgba(0,0,0,0.03); }
+    /* 让顶部导航选项卡变得极其显眼、高级 */
+    .stTabs [data-baseweb="tab-list"] { gap: 8px; }
+    .stTabs [data-baseweb="tab"] { padding-top: 10px; padding-bottom: 10px; padding-left: 20px; padding-right: 20px; border-radius: 8px 8px 0 0; font-weight: 600; font-size: 16px; }
+    
     .login-wrapper { background: white; padding: 40px; border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); border: 1px solid #f1f5f9; margin-top: 50px; }
 </style>
 """
@@ -99,11 +99,11 @@ if not st.session_state.logged_in:
                     st.query_params["token"] = username 
                     st.rerun() 
                 else:
-                    st.error("⚠️ 账号或密码错误，请联系管理员。")
+                    st.error("⚠️ 账号或密码错误。")
         st.markdown("</div>", unsafe_allow_html=True)
 
 # ==========================================
-# 5. ERP 核心主界面
+# 5. ERP 核心主界面 (彻底重构：弃用侧边栏，采用顶部直观导航)
 # ==========================================
 else:
     user = st.session_state.current_user 
@@ -121,20 +121,23 @@ else:
         </div>
     </div>
     """, unsafe_allow_html=True)
-
-    st.sidebar.markdown("<h3 style='padding-top:10px; padding-bottom:10px;'>功能导航</h3>", unsafe_allow_html=True)
-    menu = st.sidebar.radio("", ["📊 商业大盘 (Dashboard)", "🛒 履约与订单", "📦 智能仓储", "⚙️ 系统与账号管理"])
     
-    st.sidebar.markdown("<br><br><br>", unsafe_allow_html=True)
-    if st.sidebar.button("🚪 安全退出系统", use_container_width=True):
-        st.session_state.logged_in = False
-        if "token" in st.query_params:
-            del st.query_params["token"]
-        st.rerun()
+    # 退出按钮放在右侧
+    col_space, col_exit = st.columns([8, 1])
+    with col_exit:
+        if st.button("🚪 退出登录", use_container_width=True):
+            st.session_state.logged_in = False
+            if "token" in st.query_params:
+                del st.query_params["token"]
+            st.rerun()
 
-    # --- 模块内容区 ---
-    if menu == "📊 商业大盘 (Dashboard)":
-        st.markdown("### 实时业务流")
+    # 💥 【终极解决方案】横向铺开的独立选项卡导航，永远在最明显的位置！
+    st.markdown("<br>", unsafe_allow_html=True)
+    tab1, tab2, tab3, tab4 = st.tabs(["📊 商业大盘 (Dashboard)", "🛒 履约与订单", "📦 智能仓储", "⚙️ 账号与权限管理"])
+    
+    # 模块一：商业大盘
+    with tab1:
+        st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True) 
         col1, col2, col3, col4 = st.columns(4)
         with col1: st.metric(label="今日总订单量", value="328", delta="↑ 12%")
         with col2: st.metric(label="今日营收 ($)", value="14,250", delta="↑ $1,200")
@@ -151,22 +154,25 @@ else:
             st.markdown("#### 🔔 系统警报中心")
             st.error("🚨 **高危预警：SKU [BT-A002]** \n\n 实际库存(15)已跌破安全阈值(30)，请立即补货！")
             st.warning("⚠️ **物流延误：PO-202607** \n\n 盐田港塞港，预计入库时间推迟 48 小时。")
-            st.success("✅ **财务通知** \n\n 上月(7月)跨境业务纯利润结算单已自动生成。")
-        
-    elif menu == "🛒 履约与订单":
-        st.markdown("### 订单履约中心")
-        st.dataframe(st.session_state.db_orders, use_container_width=True, height=350)
+            st.success("✅ **财务通知** \n\n 上月跨境业务纯利润结算单已自动生成。")
+            
+    # 模块二：订单履约
+    with tab2:
+        st.markdown("### 🛒 订单履约中心")
+        st.dataframe(st.session_state.db_orders, use_container_width=True, height=400)
 
-    elif menu == "📦 智能仓储":
-        st.markdown("### 实时库存快照 (支持直接双击修改)")
+    # 模块三：智能仓储
+    with tab3:
+        st.markdown("### 📦 实时库存快照 (支持直接双击表格修改)")
         st.session_state.db_inventory = st.data_editor(
             st.session_state.db_inventory, 
             use_container_width=True, 
             num_rows="dynamic",
-            height=350
+            height=400
         )
 
-    elif menu == "⚙️ 系统与账号管理":
+    # 模块四：系统与账号
+    with tab4:
         if user['权限角色'] == 'Admin':
             st.markdown("### 👥 员工与子账号管理 (超级管理员模式)")
             st.info("💡 提示：您可以直接在下方表格中 **双击修改密码**，或者滑到最底部 **点击加号添加新员工**。")
@@ -174,7 +180,7 @@ else:
                 st.session_state.db_users, 
                 use_container_width=True, 
                 num_rows="dynamic",
-                height=300
+                height=350
             )
             if st.button("💾 保存账号设置"):
                 st.success("账号权限配置已生效！新添加的员工现在可以登录了。")
