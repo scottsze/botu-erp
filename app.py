@@ -2,26 +2,43 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 from datetime import datetime
+from supabase import create_client, Client
 
 # ==========================================
-# 1. 页面基础设置 (彻底删掉侧边栏配置)
+# 1. 页面基础设置
 # ==========================================
 st.set_page_config(page_title="博途好物 ERP | 旗舰版", page_icon="✨", layout="wide")
 
 # ==========================================
-# 2. 绝对安全的 CSS (放弃所有头部隐身魔法，一刀切掉系统自带顶栏)
+# 2. 数据库连接 (核心黑科技)
+# ==========================================
+# 初始化 Supabase 客户端 (利用我们刚刚在 Secrets 里存的秘钥)
+@st.cache_resource
+def init_connection():
+    url = st.secrets["supabase"]["url"]
+    key = st.secrets["supabase"]["key"]
+    return create_client(url, key)
+
+supabase = init_connection()
+
+# 从云端拉取真实数据
+@st.cache_data(ttl=10) # 缓存10秒，防止频繁请求卡顿
+def load_data(table_name):
+    response = supabase.table(table_name).select("*").execute()
+    return pd.DataFrame(response.data)
+
+# ==========================================
+# 3. 绝对安全的 CSS 
 # ==========================================
 premium_ui = """
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
     .stApp { background-color: #f8fafc; font-family: 'Inter', -apple-system, sans-serif; }
     
-    /* 💥 暴力破解：直接把系统原生的隐形菜单栏连根拔起，再也不存在遮挡！ */
     header[data-testid="stHeader"] { display: none !important; }
     [class*="viewerBadge"] { display: none !important; }
     footer { display: none !important; }
 
-    /* 横幅回归正常布局 */
     .premium-header {
         background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
         padding: 24px 40px; border-radius: 12px; margin-top: 20px; margin-bottom: 10px; position: relative; 
@@ -38,7 +55,6 @@ premium_ui = """
     div[data-testid="metric-container"] { background: #ffffff; border: 1px solid #e2e8f0; padding: 20px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
     div[data-testid="stMetricValue"] { color: #0f172a !important; font-size: 32px !important; font-weight: 800 !important; }
     
-    /* 让顶部导航选项卡变得极其显眼、高级 */
     .stTabs [data-baseweb="tab-list"] { gap: 8px; }
     .stTabs [data-baseweb="tab"] { padding-top: 10px; padding-bottom: 10px; padding-left: 20px; padding-right: 20px; border-radius: 8px 8px 0 0; font-weight: 600; font-size: 16px; }
     
@@ -48,21 +64,15 @@ premium_ui = """
 st.markdown(premium_ui, unsafe_allow_html=True)
 
 # ==========================================
-# 3. 核心机制：员工数据库与令牌动态验证
+# 4. 登录页面 (验证真实云端数据)
 # ==========================================
-if 'db_users' not in st.session_state:
-    st.session_state.db_users = pd.DataFrame({
-        "登录账号": ["admin", "staff01"],
-        "登录密码": ["botu888", "123456"],
-        "员工姓名": ["系统管理员", "运营专员A"],
-        "权限角色": ["Admin", "Staff"] 
-    })
+# 拉取最新的员工数据
+df_users = load_data("db_users")
 
 if 'logged_in' not in st.session_state:
     token = st.query_params.get("token")
     if token:
-        users_df = st.session_state.db_users
-        match = users_df[users_df['登录账号'] == token]
+        match = df_users[df_users['登录账号'] == token]
         if not match.empty:
             st.session_state.logged_in = True
             st.session_state.current_user = match.iloc[0].to_dict()
@@ -71,14 +81,6 @@ if 'logged_in' not in st.session_state:
     else:
         st.session_state.logged_in = False
 
-if 'db_inventory' not in st.session_state:
-    st.session_state.db_inventory = pd.DataFrame({"SKU": ["BT-A001", "BT-A002"], "商品名称": ["便携式露营灯", "户外折叠椅"], "实际库存": [120, 15], "在途库存": [200, 0]})
-if 'db_orders' not in st.session_state:
-    st.session_state.db_orders = pd.DataFrame({"订单号": ["AMZ-1001", "AMZ-1002"], "平台": ["Amazon US", "Shopify"], "状态": ["待发货", "已完成"], "SKU": ["BT-A001", "BT-A002"]})
-
-# ==========================================
-# 4. 登录页面
-# ==========================================
 if not st.session_state.logged_in:
     col1, col2, col3 = st.columns([1, 1.2, 1])
     with col2:
@@ -88,11 +90,10 @@ if not st.session_state.logged_in:
             username = st.text_input("工号 / 邮箱", placeholder="如: admin")
             password = st.text_input("访问秘钥", type="password", placeholder="如: botu888")
             st.markdown("<br>", unsafe_allow_html=True)
-            submit_button = st.form_submit_button("安全验证", use_container_width=True)
+            submit_button = st.form_submit_button("云端安全验证", use_container_width=True)
             
             if submit_button:
-                users_df = st.session_state.db_users
-                match = users_df[(users_df['登录账号'] == username) & (users_df['登录密码'] == password)]
+                match = df_users[(df_users['登录账号'] == username) & (df_users['登录密码'] == password)]
                 if not match.empty:
                     st.session_state.logged_in = True
                     st.session_state.current_user = match.iloc[0].to_dict()
@@ -103,7 +104,7 @@ if not st.session_state.logged_in:
         st.markdown("</div>", unsafe_allow_html=True)
 
 # ==========================================
-# 5. ERP 核心主界面 (彻底重构：弃用侧边栏，采用顶部直观导航)
+# 5. ERP 核心主界面 
 # ==========================================
 else:
     user = st.session_state.current_user 
@@ -116,13 +117,12 @@ else:
             <p>Global ERP System | 当前在线：{user['员工姓名']} ({user['权限角色']})</p >
         </div>
         <div class="header-right">
-            <div class="tool-icon">🔔 未处理 (3)</div>
+            <div class="tool-icon">🟢 云数据库已连接</div>
             <div class="avatar" title="{user['员工姓名']}">{avatar_char}</div>
         </div>
     </div>
     """, unsafe_allow_html=True)
     
-    # 退出按钮放在右侧
     col_space, col_exit = st.columns([8, 1])
     with col_exit:
         if st.button("🚪 退出登录", use_container_width=True):
@@ -131,11 +131,10 @@ else:
                 del st.query_params["token"]
             st.rerun()
 
-    # 💥 【终极解决方案】横向铺开的独立选项卡导航，永远在最明显的位置！
     st.markdown("<br>", unsafe_allow_html=True)
     tab1, tab2, tab3, tab4 = st.tabs(["📊 商业大盘 (Dashboard)", "🛒 履约与订单", "📦 智能仓储", "⚙️ 账号与权限管理"])
     
-    # 模块一：商业大盘
+    # 模块一：大盘
     with tab1:
         st.markdown("<div style='height: 10px;'></div>", unsafe_allow_html=True) 
         col1, col2, col3, col4 = st.columns(4)
@@ -152,37 +151,24 @@ else:
             st.line_chart(chart_data)
         with row2_col2:
             st.markdown("#### 🔔 系统警报中心")
-            st.error("🚨 **高危预警：SKU [BT-A002]** \n\n 实际库存(15)已跌破安全阈值(30)，请立即补货！")
-            st.warning("⚠️ **物流延误：PO-202607** \n\n 盐田港塞港，预计入库时间推迟 48 小时。")
-            st.success("✅ **财务通知** \n\n 上月跨境业务纯利润结算单已自动生成。")
+            st.success("✅ **系统通知** \n\n ERP已成功接入 Supabase 世界级云数据库！")
             
-    # 模块二：订单履约
+    # 模块二：拉取真实的云端订单表
     with tab2:
         st.markdown("### 🛒 订单履约中心")
-        st.dataframe(st.session_state.db_orders, use_container_width=True, height=400)
+        df_orders = load_data("db_orders")
+        st.dataframe(df_orders, use_container_width=True, height=400)
 
-    # 模块三：智能仓储
+    # 模块三：拉取真实的云端库存表
     with tab3:
-        st.markdown("### 📦 实时库存快照 (支持直接双击表格修改)")
-        st.session_state.db_inventory = st.data_editor(
-            st.session_state.db_inventory, 
-            use_container_width=True, 
-            num_rows="dynamic",
-            height=400
-        )
+        st.markdown("### 📦 实时库存快照")
+        df_inventory = load_data("db_inventory")
+        st.dataframe(df_inventory, use_container_width=True, height=400)
 
-    # 模块四：系统与账号
+    # 模块四：真实的云端账号表
     with tab4:
         if user['权限角色'] == 'Admin':
             st.markdown("### 👥 员工与子账号管理 (超级管理员模式)")
-            st.info("💡 提示：您可以直接在下方表格中 **双击修改密码**，或者滑到最底部 **点击加号添加新员工**。")
-            st.session_state.db_users = st.data_editor(
-                st.session_state.db_users, 
-                use_container_width=True, 
-                num_rows="dynamic",
-                height=350
-            )
-            if st.button("💾 保存账号设置"):
-                st.success("账号权限配置已生效！新添加的员工现在可以登录了。")
+            st.dataframe(df_users, use_container_width=True, height=350)
         else:
             st.error("🔒 权限拦截：您当前的身份是普通员工，无法访问系统设置模块。")
