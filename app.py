@@ -9,26 +9,21 @@ from datetime import datetime
 st.set_page_config(page_title="博途好物 ERP | 旗舰版", page_icon="✨", layout="wide", initial_sidebar_state="expanded")
 
 # ==========================================
-# 2. SaaS 旗舰版 UI CSS (【最安全修复版】绝对不遮挡左侧按钮)
+# 2. SaaS 旗舰版 UI CSS (已彻底删除所有危险的头部透明代码)
 # ==========================================
 premium_ui = """
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
     .stApp { background-color: #f8fafc; font-family: 'Inter', -apple-system, sans-serif; }
     
-    /* 1. 让系统默认的顶栏变透明，这样它就不会是一条白带，但里面的按钮依然存活 */
-    header[data-testid="stHeader"] { background: transparent !important; }
-    
-    /* 2. 精准“狙击”右上角的工具栏 (GitHub图标等)，绝不误伤左边！ */
+    /* 💥 只狙击右上角多余工具和右下角水印，绝不碰左上角！ */
     [data-testid="stToolbar"] { display: none !important; }
-    
-    /* 3. 彻底抹除右下角水印 */
     [class*="viewerBadge"] { display: none !important; }
     footer { display: none !important; }
 
-    /* 4. 蓝底横幅恢复正常间距，往下挪一点，给左上角的按钮让出生命空间！ */
+    /* 让我们的深色横幅大幅度往下挪，彻底给系统按钮让路！ */
     .premium-header {
-        margin-top: 15px; 
+        margin-top: 40px; 
         background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
         padding: 24px 40px; border-radius: 16px; margin-bottom: 2rem; position: relative; 
         box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.15); display: flex; justify-content: space-between; align-items: center;
